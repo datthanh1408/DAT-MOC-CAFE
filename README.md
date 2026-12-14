@@ -40,108 +40,125 @@ Bản demo dùng dữ liệu Room trên cùng một thiết bị. Phân hệ qu�
 
 ## **3. Cấu trúc dự án**
 
+### Cấu trúc repository
+
+Mỗi dòng chú thích ghi ngay bên cạnh tệp hoặc thư mục mà dòng đó mô tả.
+
 ~~~text
-app/src/main/
-├── java/com/example/datmoccoffee/
-│   ├── core/       Điều hướng, giao diện dùng chung và cấu hình Hilt
-│   ├── data/       Room, nguồn xác thực từ xa và repository
-│   ├── domain/     Mô hình dữ liệu và tính tổng giỏ hàng
-│   └── feature/    Đăng nhập, khách hàng, nhân viên và quản lý
-└── res/            Ảnh, phông chữ và tài nguyên Android
-docs/               Ảnh chụp minh họa
-supabase/           Tài liệu SQL và lược đồ SQLite tham khảo
+DAT-MOC-CAFE/
+├── .gitignore                                        # Loại cấu hình riêng của máy, thư mục build, khóa ký và ảnh QR cá nhân khỏi Git.
+├── README.md                                         # Giới thiệu sản phẩm, mô tả chức năng và hướng dẫn chạy.
+├── app/                                              # Module Android chứa ứng dụng đa vai trò
+│   ├── build.gradle.kts                              # Cấu hình SDK, phiên bản app, thư viện và thông số build của module Android.
+│   └── src/
+│       └── main/                                     # Mã nguồn và tài nguyên của ứng dụng
+│           ├── AndroidManifest.xml                   # Khai báo ứng dụng, Activity khởi chạy, quyền mạng và đường dẫn QR gọi món tại bàn.
+│           ├── java/
+│           │   └── com/
+│           │       └── example/
+│           │           └── datmoccoffee/             # Package Kotlin chính, được mở rộng ở sơ đồ bên dưới
+│           └── res/                                  # Tài nguyên đóng gói trong APK
+│               ├── drawable-nodpi/
+│               │   └── menu_photos.png               # Ảnh minh họa các món trong thực đơn.
+│               ├── font/
+│               │   ├── inter.ttf                     # Phông chữ chính cho nội dung giao diện.
+│               │   └── playfairdisplay.ttf           # Phông chữ dùng cho các tiêu đề nổi bật.
+│               ├── raw/
+│               │   ├── inter_license.txt             # Giấy phép phân phối phông Inter.
+│               │   └── playfairdisplay_license.txt   # Giấy phép phân phối phông Playfair Display.
+│               └── values/
+│                   ├── strings.xml                   # Tài nguyên chuỗi Android như tên ứng dụng.
+│                   └── themes.xml                    # Theme Android dùng khi Activity được khởi tạo.
+├── build.gradle.kts                                  # Khai báo phiên bản plugin dùng chung cho dự án.
+├── docs/                                             # Ảnh minh họa trong README
+│   ├── chon-ban.jpg                                  # Ảnh minh họa bảng chọn bàn.
+│   ├── hoa-don.jpg                                   # Ảnh minh họa hóa đơn sau xác nhận thu.
+│   ├── quan-ly.jpg                                   # Ảnh minh họa phân hệ quản lý.
+│   └── trang-chu.jpg                                 # Ảnh minh họa trang chủ của khách.
+├── gradle.properties                                 # Đặt tham số Gradle, AndroidX và cấu hình Supabase tùy chọn.
+├── gradle/                                           # Gradle Wrapper
+│   └── wrapper/
+│       ├── gradle-wrapper.jar                        # Khởi động Gradle Wrapper.
+│       └── gradle-wrapper.properties                 # Chỉ định bản phân phối Gradle mà Wrapper dùng.
+├── gradlew                                           # Chạy Gradle Wrapper trên macOS và Linux.
+├── gradlew.bat                                       # Chạy Gradle Wrapper trên Windows.
+├── settings.gradle.kts                               # Đặt tên dự án, khai báo module app và các kho lấy thư viện.
+└── supabase/                                         # Tài liệu SQL và lược đồ SQLite
+    ├── dat_moc_supabase_schema_and_rls.sql           # Ghi chú phác thảo các bảng và quyền Supabase dự kiến, chưa chứa lệnh tạo dữ liệu.
+    └── room-schema-v3.sql                            # Lược đồ SQLite tham khảo trích từ cơ sở dữ liệu Room phiên bản 3.
 ~~~
 
-### Vai trò của từng tệp
+### Chi tiết mã nguồn Kotlin
 
-#### Cấu hình và tài liệu
+Package `com.example.datmoccoffee` nằm trong `app/src/main/java/`.
 
-| Tệp | Dùng để làm gì |
-| --- | --- |
-| [`README.md`](README.md) | Giới thiệu sản phẩm, mô tả chức năng và hướng dẫn chạy. |
-| [`.gitignore`](.gitignore) | Loại cấu hình riêng của máy, thư mục build, khóa ký và ảnh QR cá nhân khỏi Git. |
-| [`settings.gradle.kts`](settings.gradle.kts) | Đặt tên dự án, khai báo module app và các kho lấy thư viện. |
-| [`gradle.properties`](gradle.properties) | Đặt tham số Gradle, AndroidX và cấu hình Supabase tùy chọn. |
-| [`gradlew`](gradlew) | Chạy Gradle Wrapper trên macOS và Linux. |
-| [`gradlew.bat`](gradlew.bat) | Chạy Gradle Wrapper trên Windows. |
-| [`gradle-wrapper.jar`](gradle/wrapper/gradle-wrapper.jar) | Khởi động Gradle Wrapper. |
-| [`gradle-wrapper.properties`](gradle/wrapper/gradle-wrapper.properties) | Chỉ định bản phân phối Gradle mà Wrapper dùng. |
-| [`AndroidManifest.xml`](app/src/main/AndroidManifest.xml) | Khai báo ứng dụng, Activity khởi chạy, quyền mạng và đường dẫn QR gọi món tại bàn. |
-| [`build.gradle.kts`](build.gradle.kts) | Khai báo phiên bản plugin dùng chung cho dự án. |
-| [`app/build.gradle.kts`](app/build.gradle.kts) | Cấu hình SDK, phiên bản app, thư viện và thông số build của module Android. |
-
-#### Khởi động và thành phần dùng chung
-
-| Tệp | Dùng để làm gì |
-| --- | --- |
-| [`DatMocApplication.kt`](app/src/main/java/com/example/datmoccoffee/DatMocApplication.kt) | Lớp Application khởi tạo Hilt cho toàn ứng dụng. |
-| [`MainActivity.kt`](app/src/main/java/com/example/datmoccoffee/MainActivity.kt) | Điểm vào Android. Nạp giao diện Compose và nhận Intent mở bàn từ liên kết QR. |
-| [`DatMocNavGraph.kt`](app/src/main/java/com/example/datmoccoffee/core/navigation/DatMocNavGraph.kt) | Định tuyến đăng nhập, khách, nhân viên và quản lý. Kiểm tra phiên và vai trò trước khi vào màn hình. |
-| [`AppModule.kt`](app/src/main/java/com/example/datmoccoffee/core/di/AppModule.kt) | Cung cấp Room, DAO và Repository qua Hilt. Khai báo các bước nâng cấp dữ liệu cục bộ. |
-| [`DatMocComponents.kt`](app/src/main/java/com/example/datmoccoffee/core/designsystem/components/DatMocComponents.kt) | Chứa các thành phần Compose tái sử dụng như thẻ món, điều chỉnh số lượng và nhãn trạng thái. |
-| [`Color.kt`](app/src/main/java/com/example/datmoccoffee/core/designsystem/theme/Color.kt) | Khai báo bảng màu thương hiệu và màu trạng thái nghiệp vụ. |
-| [`Theme.kt`](app/src/main/java/com/example/datmoccoffee/core/designsystem/theme/Theme.kt) | Áp dụng màu sáng, tối và kiểu chữ cho Compose. |
-| [`Type.kt`](app/src/main/java/com/example/datmoccoffee/core/designsystem/theme/Type.kt) | Định nghĩa kiểu chữ và cấp tiêu đề bằng Inter và Playfair Display. |
-| [`CurrencyFormatter.kt`](app/src/main/java/com/example/datmoccoffee/core/utils/CurrencyFormatter.kt) | Định dạng số tiền theo cách hiển thị VND trong ứng dụng. |
-
-#### Dữ liệu và nghiệp vụ
-
-| Tệp | Dùng để làm gì |
-| --- | --- |
-| [`DatMocDao.kt`](app/src/main/java/com/example/datmoccoffee/data/local/dao/DatMocDao.kt) | Khai báo câu truy vấn và thao tác ghi cho món, đơn, bàn, lịch đặt, tồn kho và cấu hình. |
-| [`DatMocDatabase.kt`](app/src/main/java/com/example/datmoccoffee/data/local/database/DatMocDatabase.kt) | Khai báo cơ sở dữ liệu Room, danh sách entity, phiên bản và điểm truy cập DAO. |
-| [`Booking.kt`](app/src/main/java/com/example/datmoccoffee/data/local/entity/Booking.kt) | Khai báo bảng lịch đặt bàn và bảng cấu hình mã giảm giá, công thức hoặc dữ liệu liên quan. |
-| [`IngredientEntity.kt`](app/src/main/java/com/example/datmoccoffee/data/local/entity/IngredientEntity.kt) | Mô tả bản ghi nguyên liệu, đơn vị, lượng tồn và ngưỡng cảnh báo. |
-| [`OrderEntity.kt`](app/src/main/java/com/example/datmoccoffee/data/local/entity/OrderEntity.kt) | Mô tả bản ghi đơn hàng, thông tin nhận món, trạng thái và thời điểm thu tiền. |
-| [`ProductEntity.kt`](app/src/main/java/com/example/datmoccoffee/data/local/entity/ProductEntity.kt) | Mô tả bản ghi sản phẩm, giá, danh mục và trạng thái mở bán. |
-| [`TableEntity.kt`](app/src/main/java/com/example/datmoccoffee/data/local/entity/TableEntity.kt) | Mô tả bản ghi bàn, khu vực, sức chứa, trạng thái và tổng tiền đang chờ thu. |
-| [`SupabaseRemoteDataSource.kt`](app/src/main/java/com/example/datmoccoffee/data/remote/datasource/SupabaseRemoteDataSource.kt) | Gọi REST API Supabase Auth khi cấu hình kết nối. Chạy yêu cầu mạng trên Dispatchers.IO. |
-| [`DatMocRepository.kt`](app/src/main/java/com/example/datmoccoffee/domain/repository/DatMocRepository.kt) | Định nghĩa các tác vụ dữ liệu mà ViewModel có thể gọi. |
-| [`DatMocRepositoryImpl.kt`](app/src/main/java/com/example/datmoccoffee/data/repository/DatMocRepositoryImpl.kt) | Đọc và ghi Room, tạo dữ liệu mẫu, kiểm tra đơn và voucher, cập nhật tồn kho, thanh toán, chuyển hoặc gộp bàn. |
-| [`CalculateCartSummaryUseCase.kt`](app/src/main/java/com/example/datmoccoffee/domain/usecase/CalculateCartSummaryUseCase.kt) | Kiểm tra điều kiện voucher, tính tạm tính, số tiền giảm, tổng phải trả và điểm dự kiến. |
-| [`CafeTable.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/CafeTable.kt) | Mô hình bàn hiển thị cho khách và nhân viên. |
-| [`CartItem.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/CartItem.kt) | Mô hình dòng món trong giỏ, chứa tùy chọn, số lượng và cách tính giá. |
-| [`EmployeeProfile.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/EmployeeProfile.kt) | Mô hình thông tin nhân viên và ca làm. |
-| [`IngredientItem.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/IngredientItem.kt) | Mô hình tồn kho hiển thị, có trạng thái cảnh báo sắp hết. |
-| [`OrderRecord.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/OrderRecord.kt) | Mô hình đơn hàng để các màn hình hiển thị và thao tác. |
-| [`OrderStatus.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/OrderStatus.kt) | Danh sách trạng thái xử lý đơn từ chờ xác nhận đến hoàn thành hoặc đã hủy. |
-| [`Product.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/Product.kt) | Mô hình món dùng cho thực đơn và bán hàng. |
-| [`TableStatus.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/TableStatus.kt) | Danh sách trạng thái bàn như trống, đã đặt, đang phục vụ, đã thanh toán và đang dọn. |
-| [`UserRole.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/UserRole.kt) | Khai báo ba vai trò khách hàng, nhân viên và quản lý. |
-| [`Voucher.kt`](app/src/main/java/com/example/datmoccoffee/domain/model/Voucher.kt) | Mô hình mã ưu đãi, điều kiện số tiền, mức giảm, thời hạn và giới hạn lượt dùng. |
-
-#### Giao diện và ViewModel theo chức năng
-
-| Tệp | Dùng để làm gì |
-| --- | --- |
-| [`SplashAndLoginScreen.kt`](app/src/main/java/com/example/datmoccoffee/feature/auth/SplashAndLoginScreen.kt) | Hiển thị đăng nhập, nhận thông tin từ người dùng và xử lý thao tác đăng nhập. |
-| [`AuthViewModel.kt`](app/src/main/java/com/example/datmoccoffee/feature/auth/AuthViewModel.kt) | Xác thực tài khoản demo hoặc Supabase, quản lý vai trò, phiên người dùng và bàn nhận từ liên kết QR. |
-| [`CustomerMainScreen.kt`](app/src/main/java/com/example/datmoccoffee/feature/customer/CustomerMainScreen.kt) | Giao diện trang chủ, thực đơn, tùy chỉnh món, giỏ hàng, lịch sử và thành viên. |
-| [`CustomerViewModel.kt`](app/src/main/java/com/example/datmoccoffee/feature/customer/CustomerViewModel.kt) | Quản lý giỏ, lọc món, áp voucher, tạo hoặc hủy đơn và gửi báo chuyển khoản. |
-| [`StaffMainScreen.kt`](app/src/main/java/com/example/datmoccoffee/feature/staff/StaffMainScreen.kt) | Giao diện bán hàng, bàn, pha chế, đơn trực tuyến và hóa đơn. |
-| [`StaffViewModel.kt`](app/src/main/java/com/example/datmoccoffee/feature/staff/StaffViewModel.kt) | Điều phối giỏ POS, nhận đơn, cập nhật tiến độ, thu tiền và thao tác bàn. |
-| [`AdminMainScreen.kt`](app/src/main/java/com/example/datmoccoffee/feature/admin/AdminMainScreen.kt) | Hiển thị doanh thu, thực đơn, tồn kho, nhân sự, mã ưu đãi và định lượng nguyên liệu. |
-| [`AdminViewModel.kt`](app/src/main/java/com/example/datmoccoffee/feature/admin/AdminViewModel.kt) | Cung cấp dữ liệu quản lý và xử lý các thao tác như thêm món, xóa món và nhập kho. |
-| [`BookingDialog.kt`](app/src/main/java/com/example/datmoccoffee/feature/BookingDialog.kt) | Giao diện đặt bàn, kiểm tra thời gian và xử lý duyệt, hủy hoặc nhận khách. |
-| [`PaymentDialogs.kt`](app/src/main/java/com/example/datmoccoffee/feature/PaymentDialogs.kt) | Hiển thị VietQR hoặc chế độ mô phỏng, nhận số tiền khách đưa và tính tiền thừa. |
-
-#### Tài nguyên, ảnh minh họa và SQL
-
-| Tệp | Dùng để làm gì |
-| --- | --- |
-| [`menu_photos.png`](app/src/main/res/drawable-nodpi/menu_photos.png) | Ảnh minh họa các món trong thực đơn. |
-| [`inter.ttf`](app/src/main/res/font/inter.ttf) | Phông chữ chính cho nội dung giao diện. |
-| [`playfairdisplay.ttf`](app/src/main/res/font/playfairdisplay.ttf) | Phông chữ dùng cho các tiêu đề nổi bật. |
-| [`inter_license.txt`](app/src/main/res/raw/inter_license.txt) | Giấy phép phân phối phông Inter. |
-| [`playfairdisplay_license.txt`](app/src/main/res/raw/playfairdisplay_license.txt) | Giấy phép phân phối phông Playfair Display. |
-| [`strings.xml`](app/src/main/res/values/strings.xml) | Tài nguyên chuỗi Android như tên ứng dụng. |
-| [`themes.xml`](app/src/main/res/values/themes.xml) | Theme Android dùng khi Activity được khởi tạo. |
-| [`chon-ban.jpg`](docs/chon-ban.jpg) | Ảnh minh họa bảng chọn bàn. |
-| [`hoa-don.jpg`](docs/hoa-don.jpg) | Ảnh minh họa hóa đơn sau xác nhận thu. |
-| [`quan-ly.jpg`](docs/quan-ly.jpg) | Ảnh minh họa phân hệ quản lý. |
-| [`trang-chu.jpg`](docs/trang-chu.jpg) | Ảnh minh họa trang chủ của khách. |
-| [`dat_moc_supabase_schema_and_rls.sql`](supabase/dat_moc_supabase_schema_and_rls.sql) | Ghi chú phác thảo các bảng và quyền Supabase dự kiến, chưa chứa lệnh tạo dữ liệu. |
-| [`room-schema-v3.sql`](supabase/room-schema-v3.sql) | Lược đồ SQLite tham khảo trích từ cơ sở dữ liệu Room phiên bản 3. |
+~~~text
+com/example/datmoccoffee/
+├── DatMocApplication.kt                      # Lớp Application khởi tạo Hilt cho toàn ứng dụng.
+├── MainActivity.kt                           # Điểm vào Android. Nạp giao diện Compose và nhận Intent mở bàn từ liên kết QR.
+├── core/                                       # Cấu hình và thành phần dùng chung
+│   ├── designsystem/
+│   │   ├── components/
+│   │   │   └── DatMocComponents.kt           # Chứa các thành phần Compose tái sử dụng như thẻ món, điều chỉnh số lượng và nhãn trạng thái.
+│   │   └── theme/
+│   │       ├── Color.kt                      # Khai báo bảng màu thương hiệu và màu trạng thái nghiệp vụ.
+│   │       ├── Theme.kt                      # Áp dụng màu sáng, tối và kiểu chữ cho Compose.
+│   │       └── Type.kt                       # Định nghĩa kiểu chữ và cấp tiêu đề bằng Inter và Playfair Display.
+│   ├── di/
+│   │   └── AppModule.kt                      # Cung cấp Room, DAO và Repository qua Hilt. Khai báo các bước nâng cấp dữ liệu cục bộ.
+│   ├── navigation/
+│   │   └── DatMocNavGraph.kt                 # Định tuyến đăng nhập, khách, nhân viên và quản lý. Kiểm tra phiên và vai trò trước khi vào màn hình.
+│   └── utils/
+│       └── CurrencyFormatter.kt              # Định dạng số tiền theo cách hiển thị VND trong ứng dụng.
+├── data/                                       # Nguồn dữ liệu và triển khai Repository
+│   ├── local/
+│   │   ├── dao/
+│   │   │   └── DatMocDao.kt                  # Khai báo câu truy vấn và thao tác ghi cho món, đơn, bàn, lịch đặt, tồn kho và cấu hình.
+│   │   ├── database/
+│   │   │   └── DatMocDatabase.kt             # Khai báo cơ sở dữ liệu Room, danh sách entity, phiên bản và điểm truy cập DAO.
+│   │   └── entity/
+│   │       ├── Booking.kt                    # Khai báo bảng lịch đặt bàn và bảng cấu hình mã giảm giá, công thức hoặc dữ liệu liên quan.
+│   │       ├── IngredientEntity.kt           # Mô tả bản ghi nguyên liệu, đơn vị, lượng tồn và ngưỡng cảnh báo.
+│   │       ├── OrderEntity.kt                # Mô tả bản ghi đơn hàng, thông tin nhận món, trạng thái và thời điểm thu tiền.
+│   │       ├── ProductEntity.kt              # Mô tả bản ghi sản phẩm, giá, danh mục và trạng thái mở bán.
+│   │       └── TableEntity.kt                # Mô tả bản ghi bàn, khu vực, sức chứa, trạng thái và tổng tiền đang chờ thu.
+│   ├── remote/
+│   │   └── datasource/
+│   │       └── SupabaseRemoteDataSource.kt   # Gọi REST API Supabase Auth khi cấu hình kết nối. Chạy yêu cầu mạng trên Dispatchers.IO.
+│   └── repository/
+│       └── DatMocRepositoryImpl.kt           # Đọc và ghi Room, tạo dữ liệu mẫu, kiểm tra đơn và voucher, cập nhật tồn kho, thanh toán, chuyển hoặc gộp bàn.
+├── domain/                                     # Mô hình và quy tắc nghiệp vụ
+│   ├── model/
+│   │   ├── CafeTable.kt                      # Mô hình bàn hiển thị cho khách và nhân viên.
+│   │   ├── CartItem.kt                       # Mô hình dòng món trong giỏ, chứa tùy chọn, số lượng và cách tính giá.
+│   │   ├── EmployeeProfile.kt                # Mô hình thông tin nhân viên và ca làm.
+│   │   ├── IngredientItem.kt                 # Mô hình tồn kho hiển thị, có trạng thái cảnh báo sắp hết.
+│   │   ├── OrderRecord.kt                    # Mô hình đơn hàng để các màn hình hiển thị và thao tác.
+│   │   ├── OrderStatus.kt                    # Danh sách trạng thái xử lý đơn từ chờ xác nhận đến hoàn thành hoặc đã hủy.
+│   │   ├── Product.kt                        # Mô hình món dùng cho thực đơn và bán hàng.
+│   │   ├── TableStatus.kt                    # Danh sách trạng thái bàn như trống, đã đặt, đang phục vụ, đã thanh toán và đang dọn.
+│   │   ├── UserRole.kt                       # Khai báo ba vai trò khách hàng, nhân viên và quản lý.
+│   │   └── Voucher.kt                        # Mô hình mã ưu đãi, điều kiện số tiền, mức giảm, thời hạn và giới hạn lượt dùng.
+│   ├── repository/
+│   │   └── DatMocRepository.kt               # Định nghĩa các tác vụ dữ liệu mà ViewModel có thể gọi.
+│   └── usecase/
+│       └── CalculateCartSummaryUseCase.kt    # Kiểm tra điều kiện voucher, tính tạm tính, số tiền giảm, tổng phải trả và điểm dự kiến.
+└── feature/                                    # Màn hình và quản lý trạng thái theo chức năng
+    ├── BookingDialog.kt                      # Giao diện đặt bàn, kiểm tra thời gian và xử lý duyệt, hủy hoặc nhận khách.
+    ├── PaymentDialogs.kt                     # Hiển thị VietQR hoặc chế độ mô phỏng, nhận số tiền khách đưa và tính tiền thừa.
+    ├── admin/
+    │   ├── AdminMainScreen.kt                # Hiển thị doanh thu, thực đơn, tồn kho, nhân sự, mã ưu đãi và định lượng nguyên liệu.
+    │   └── AdminViewModel.kt                 # Cung cấp dữ liệu quản lý và xử lý các thao tác như thêm món, xóa món và nhập kho.
+    ├── auth/
+    │   ├── AuthViewModel.kt                  # Xác thực tài khoản demo hoặc Supabase, quản lý vai trò, phiên người dùng và bàn nhận từ liên kết QR.
+    │   └── SplashAndLoginScreen.kt           # Hiển thị đăng nhập, nhận thông tin từ người dùng và xử lý thao tác đăng nhập.
+    ├── customer/
+    │   ├── CustomerMainScreen.kt             # Giao diện trang chủ, thực đơn, tùy chỉnh món, giỏ hàng, lịch sử và thành viên.
+    │   └── CustomerViewModel.kt              # Quản lý giỏ, lọc món, áp voucher, tạo hoặc hủy đơn và gửi báo chuyển khoản.
+    └── staff/
+        ├── StaffMainScreen.kt                # Giao diện bán hàng, bàn, pha chế, đơn trực tuyến và hóa đơn.
+        └── StaffViewModel.kt                 # Điều phối giỏ POS, nhận đơn, cập nhật tiến độ, thu tiền và thao tác bàn.
+~~~
 
 ### Luồng hoạt động
 
