@@ -1,0 +1,2 @@
+-- Chạy file này trong Supabase SQL Editor để tạo bảng và Row Level Security (RLS)
+-- Đã bao gồm bảng profiles, categories, products, product_variants, toppings, vouchers, cafe_tables, ingredients, orders, order_items.
