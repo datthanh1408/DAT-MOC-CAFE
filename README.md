@@ -28,7 +28,7 @@
 ## **2. Giới thiệu dự án & Công nghệ sử dụng**
 
 **Đạt Mộc Coffee (`DAT-MOC-CAFE`)** là ứng dụng Android đa vai trò mô phỏng trọn vẹn quy trình vận hành một quán cà phê hiện đại ngay trên một thiết bị duy nhất:
-- **Khách hàng:** Quét mã QR bàn (`datmoc://table/Txx`), xem thực đơn, tùy chỉnh topping/size, áp dụng voucher, đặt bàn trước, theo dõi tiến độ đơn và thanh toán (tiền mặt / VietQR).
+- **Khách hàng:** Xem thực đơn, tùy chỉnh topping/size, áp dụng voucher, đặt bàn trước, chọn bàn trực tiếp trong giỏ hàng, theo dõi tiến độ đơn và thanh toán (tiền mặt / VietQR tự động hiển thị mã QR).
 - **Nhân viên (Thu ngân & Pha chế):** Quản lý sơ đồ bàn theo thời gian thực, tạo đơn POS tại quầy, chuyển/gộp bàn, cập nhật trạng thái pha chế và xác nhận thu tiền.
 - **Quản lý (Admin):** Theo dõi doanh thu theo phương thức thanh toán, quản lý thực đơn, công thức định lượng, tồn kho nguyên liệu, nhân sự và mã giảm giá.
 
@@ -54,7 +54,7 @@ flowchart TB
     subgraph ENTRY["1. Khởi tạo & Điểm vào App"]
         APP["(1) DatMocApplication\n(@HiltAndroidApp)"]
         DI["(1) AppModule (Hilt DI)\nCung cấp DB, DAO, Repository"]
-        ACT["(3) MainActivity\nNhận Deep Link datmoc://table/Txx\nDựng DatMocCoffeeTheme"]
+        ACT["(3) MainActivity\nDựng DatMocCoffeeTheme\n& Khởi chạy Compose UI"]
         APP --> DI
         APP --> ACT
     end
@@ -105,7 +105,7 @@ flowchart TB
 **Ghi chú luồng hoạt động theo số thứ tự:**
 1. **(1) Khởi tạo DI:** `DatMocApplication` kích hoạt Hilt; `AppModule` cung cấp `DatMocDatabase` (kèm Migration 1→2→3), `DatMocDao` và `DatMocRepository`.
 2. **(2) Seed dữ liệu mẫu:** `DatMocRepositoryImpl.init` tự động nạp thực đơn, bàn và nguyên liệu mẫu vào Room nếu cơ sở dữ liệu trống.
-3. **(3) Deep Link & Theme:** `MainActivity` bắt URI QR dạng `datmoc://table/T01` (nếu có) và dựng `DatMocCoffeeTheme` (Light/Dark mode).
+3. **(3) Điểm vào & Theme:** `MainActivity` dựng giao diện `DatMocCoffeeTheme` (Light/Dark mode) và nạp `DatMocNavGraph`.
 4. **(4) Điều hướng & Đăng nhập:** `DatMocNavGraph` mở `SplashAndLoginScreen` và bảo vệ từng route bằng kiểm tra `accountId` + `UserRole`.
 5. **(5) Phân luồng 3 vai trò:** Chuyển tới `CustomerMainScreen` (**5a**), `StaffMainScreen` (**5b**) hoặc `AdminMainScreen` (**5c**).
 6. **(6) Nghiệp vụ (Domain):** `ViewModel` gọi `CalculateCartSummaryUseCase` và interface `DatMocRepository`.
@@ -125,7 +125,7 @@ DAT-MOC-CAFE/
 │   ├── proguard-rules.pro                            # Quy tắc R8/ProGuard giữ an toàn cho Room, Hilt, Serialization và Supabase/Ktor.
 │   └── src/
 │       └── main/                                     # Mã nguồn và tài nguyên của ứng dụng
-│           ├── AndroidManifest.xml                   # Khai báo ứng dụng, Activity khởi chạy, quyền mạng và đường dẫn QR gọi món tại bàn.
+│           ├── AndroidManifest.xml                   # Khai báo ứng dụng, Activity khởi chạy và quyền mạng.
 │           ├── java/
 │           │   └── com/
 │           │       └── example/
@@ -157,8 +157,7 @@ DAT-MOC-CAFE/
 ├── gradlew                                           # Chạy Gradle Wrapper trên macOS và Linux.
 ├── gradlew.bat                                       # Chạy Gradle Wrapper trên Windows.
 ├── settings.gradle.kts                               # Đặt tên dự án, khai báo module app và các kho lấy thư viện.
-└── supabase/                                         # Tài liệu SQL và lược đồ SQLite
-    ├── dat_moc_supabase_schema_and_rls.sql           # Ghi chú phác thảo các bảng và quyền Supabase dự kiến.
+└── supabase/                                         # Lược đồ SQLite tham khảo
     └── room-schema-v3.sql                            # Lược đồ SQLite tham khảo trích từ cơ sở dữ liệu Room phiên bản 3.
 ~~~
 
@@ -169,7 +168,7 @@ Package `com.example.datmoccoffee` nằm trong `app/src/main/java/`.
 ~~~text
 com/example/datmoccoffee/
 ├── DatMocApplication.kt                      # Lớp Application khởi tạo Hilt cho toàn ứng dụng.
-├── MainActivity.kt                           # Điểm vào Android. Nạp giao diện Compose và nhận Intent mở bàn từ liên kết QR.
+├── MainActivity.kt                           # Điểm vào Android. Nạp giao diện Compose và áp dụng Theme sáng/tối.
 ├── core/                                       # Cấu hình và thành phần dùng chung
 │   ├── designsystem/
 │   │   ├── components/
@@ -224,7 +223,7 @@ com/example/datmoccoffee/
     │   ├── AdminMainScreen.kt                # Hiển thị doanh thu, thực đơn, tồn kho, nhân sự, mã ưu đãi và định lượng nguyên liệu.
     │   └── AdminViewModel.kt                 # Cung cấp dữ liệu quản lý và xử lý các thao tác như thêm món, xóa món và nhập kho.
     ├── auth/
-    │   ├── AuthViewModel.kt                  # Xác thực tài khoản demo hoặc Supabase, quản lý vai trò, phiên người dùng và bàn nhận từ liên kết QR.
+    │   ├── AuthViewModel.kt                  # Xác thực tài khoản demo hoặc Supabase, quản lý vai trò và phiên người dùng.
     │   └── SplashAndLoginScreen.kt           # Hiển thị đăng nhập, nhận thông tin từ người dùng và xử lý thao tác đăng nhập.
     ├── customer/
     │   ├── CustomerMainScreen.kt             # Giao diện trang chủ, thực đơn, tùy chỉnh món, giỏ hàng, lịch sử và thành viên.

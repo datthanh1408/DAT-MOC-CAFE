@@ -14,13 +14,15 @@ import androidx.room.withTransaction
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import com.example.datmoccoffee.data.local.database.DatMocDatabase
+import com.example.datmoccoffee.data.remote.datasource.SupabaseRemoteDataSource
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class DatMocRepositoryImpl @Inject constructor(
     private val database: DatMocDatabase,
-    private val dao: DatMocDao
+    private val dao: DatMocDao,
+    private val remoteDataSource: SupabaseRemoteDataSource
 ) : DatMocRepository {
 
     private val employeesState = MutableStateFlow(
@@ -41,6 +43,14 @@ class DatMocRepositoryImpl @Inject constructor(
                     IngredientEntity("ING08", "Tiramisu", "phần", 25.0, 5.0)
                 ))
             }
+            syncProductsFromCloud()
+        }
+    }
+
+    private suspend fun syncProductsFromCloud() {
+        val remoteProducts = remoteDataSource.fetchProducts()
+        if (!remoteProducts.isNullOrEmpty()) {
+            dao.insertProducts(remoteProducts)
         }
     }
 

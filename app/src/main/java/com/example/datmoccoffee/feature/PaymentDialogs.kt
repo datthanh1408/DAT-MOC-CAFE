@@ -68,8 +68,20 @@ fun CollectPaymentDialog(amount: Double, reference: String, initialMethod: Strin
                     Text(if (received >= amount) "Tiền thừa · " + CurrencyFormatter.formatVnd(received - amount)
                     else "Còn thiếu · " + CurrencyFormatter.formatVnd(amount - received))
                 } else {
-                    TextButton(onClick = { qr = true }) { Text("Mở mã VietQR") }
-                    Text("Đối chiếu tiền đã vào tài khoản trước khi xác nhận.")
+                    Spacer(Modifier.height(8.dp))
+                    Text("Nội dung chuyển khoản · $reference", style = MaterialTheme.typography.bodyMedium)
+                    val context = LocalContext.current
+                    val qrRes = remember(context) {
+                        context.resources.getIdentifier("payment_vietqr", "drawable", context.packageName)
+                    }
+                    if (qrRes != 0) {
+                        Spacer(Modifier.height(6.dp))
+                        Image(painterResource(qrRes), "Mã VietQR", Modifier.fillMaxWidth().heightIn(max = 260.dp))
+                    } else {
+                        Text("VietQR mô phỏng · Dùng để kiểm thử luồng xác nhận, không chuyển tiền.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { qr = true }) { Text("Phóng to mã VietQR") }
+                    Text("Đối chiếu tiền đã vào tài khoản trước khi xác nhận.", style = MaterialTheme.typography.bodySmall)
                 }
             }
         },

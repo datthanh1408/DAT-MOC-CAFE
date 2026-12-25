@@ -54,10 +54,7 @@ class AuthViewModel @Inject constructor(
         return session.role
     }
 
-    var requestedTable by androidx.compose.runtime.mutableStateOf<String?>(null)
-
     fun logout() {
-        requestedTable = null
         accountId = ""
         _currentRole.value = UserRole.CUSTOMER
         _currentUserName.value = ""
