@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): ViewModel phân hệ Quản lý theo dõi doanh thu, thêm/xóa món, nhập kho nguyên liệu và nhân sự. */
 package com.example.datmoccoffee.feature.admin
 
 import androidx.lifecycle.ViewModel
