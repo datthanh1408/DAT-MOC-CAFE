@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Giao diện phân hệ Quản lý hiển thị doanh thu, thực đơn, tồn kho, nhân sự, voucher và định lượng. */
 package com.example.datmoccoffee.feature.admin
 
 import androidx.compose.foundation.rememberScrollState
