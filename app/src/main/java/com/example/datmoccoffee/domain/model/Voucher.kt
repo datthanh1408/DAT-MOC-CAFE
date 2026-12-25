@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Domain model Voucher định nghĩa mã ưu đãi, mức giảm và điều kiện áp dụng. */
 package com.example.datmoccoffee.domain.model
 
 @kotlinx.serialization.Serializable
