@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Thực thể Room bảng products lưu danh sách món trong thực đơn. */
 package com.example.datmoccoffee.data.local.entity
 
 import androidx.room.Entity
