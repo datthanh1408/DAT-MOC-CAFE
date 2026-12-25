@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Khai báo các truy vấn Flow theo dõi dữ liệu tự động và các hàm suspend ghi Room bất đồng bộ. */
 package com.example.datmoccoffee.data.local.dao
 
 import androidx.room.*
