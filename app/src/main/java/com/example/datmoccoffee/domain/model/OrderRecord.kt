@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Domain model OrderRecord biểu diễn đơn hàng dùng chung cho các phân hệ. */
 package com.example.datmoccoffee.domain.model
 
 data class OrderRecord(
