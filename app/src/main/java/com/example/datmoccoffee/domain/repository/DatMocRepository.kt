@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Interface DatMocRepository làm cầu nối truy cập dữ liệu chung giữa các phân hệ. */
 package com.example.datmoccoffee.domain.repository
 
 import com.example.datmoccoffee.domain.model.*
