@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Thực thể Room bảng cafe_tables lưu sơ đồ bàn, khu vực và trạng thái phục vụ. */
 package com.example.datmoccoffee.data.local.entity
 
 import androidx.room.Entity
