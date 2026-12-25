@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Domain model CartItem biểu diễn dòng món trong giỏ kèm tùy chọn và cách tính giá. */
 package com.example.datmoccoffee.domain.model
 
 @kotlinx.serialization.Serializable
