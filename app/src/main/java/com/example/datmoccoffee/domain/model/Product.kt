@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Domain model Product biểu diễn món trong thực đơn và bán hàng. */
 package com.example.datmoccoffee.domain.model
 
 @kotlinx.serialization.Serializable
