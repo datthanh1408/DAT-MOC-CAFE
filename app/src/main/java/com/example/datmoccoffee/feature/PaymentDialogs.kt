@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Hộp thoại thanh toán tiền mặt (tính tiền thừa) và chuyển khoản VietQR. */
 package com.example.datmoccoffee.feature
 
 import androidx.compose.foundation.Image
