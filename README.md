@@ -1,4 +1,4 @@
-# **Đạt Mộc Coffee – Ứng dụng Android đặt món và quản lý quán cà phê**
+++# **Đạt Mộc Coffee – Ứng dụng Android đặt món và quản lý quán cà phê**
 
 Đạt Mộc Coffee phục vụ khách hàng, thu ngân, nhân viên pha chế và quản lý quán trên cùng một ứng dụng Android. Dự án dùng Kotlin, Jetpack Compose và Room, hỗ trợ đặt món, giữ bàn, voucher, tích điểm và đối soát thanh toán tiền mặt hoặc VietQR.
 
@@ -7,8 +7,8 @@
 ## **Mục lục**
 
 1. [Hình ảnh minh họa nổi bật](#1-hình-ảnh-minh-họa-nổi-bật)
-2. [Giới thiệu & Công nghệ sử dụng](#2-giới-thiệu--công-nghệ-sử-dụng)
-3. [Cấu trúc dự án](#3-cấu-trúc-dự-án)
+2. [Giới thiệu dự án & Công nghệ sử dụng](#2-giới-thiệu-dự-án--công-nghệ-sử-dụng)
+3. [Cấu trúc dự án & Sơ đồ kiến trúc luồng](#3-cấu-trúc-dự-án--sơ-đồ-kiến-trúc-luồng)
 4. [Chức năng chính theo từng vai trò](#4-chức-năng-chính-theo-từng-vai-trò)
 5. [Bảng đối chiếu tiêu chí đánh giá](#5-bảng-đối-chiếu-tiêu-chí-đánh-giá)
 6. [Hướng dẫn cài đặt và chạy dự án](#6-hướng-dẫn-cài-đặt-và-chạy-dự-án)
@@ -25,20 +25,92 @@
 | :---: | :---: |
 | <img src="docs/hoa-don.jpg" width="240" alt="Hóa đơn VietQR sau xác nhận thu"> | <img src="docs/quan-ly.jpg" width="240" alt="Tổng quan doanh thu và tồn kho"> |
 
-## **2. Giới thiệu & Công nghệ sử dụng**
+## **2. Giới thiệu dự án & Công nghệ sử dụng**
+
+**Đạt Mộc Coffee (`DAT-MOC-CAFE`)** là ứng dụng Android đa vai trò mô phỏng trọn vẹn quy trình vận hành một quán cà phê hiện đại ngay trên một thiết bị duy nhất:
+- **Khách hàng:** Quét mã QR bàn (`datmoc://table/Txx`), xem thực đơn, tùy chỉnh topping/size, áp dụng voucher, đặt bàn trước, theo dõi tiến độ đơn và thanh toán (tiền mặt / VietQR).
+- **Nhân viên (Thu ngân & Pha chế):** Quản lý sơ đồ bàn theo thời gian thực, tạo đơn POS tại quầy, chuyển/gộp bàn, cập nhật trạng thái pha chế và xác nhận thu tiền.
+- **Quản lý (Admin):** Theo dõi doanh thu theo phương thức thanh toán, quản lý thực đơn, công thức định lượng, tồn kho nguyên liệu, nhân sự và mã giảm giá.
+
+Ứng dụng được xây dựng theo kiến trúc **Clean Architecture + MVVM**, tách bạch rõ 4 tầng (`core`, `domain`, `data`, `feature`), sử dụng luồng dữ liệu phản ứng (**Reactive Flow** với Room + `StateFlow`) để giao diện tự động cập nhật ngay khi có thay đổi.
 
 | Thành phần | Công nghệ |
 | --- | --- |
 | Ứng dụng Android | Kotlin, Jetpack Compose, Material 3 |
-| Kiến trúc | ViewModel, StateFlow, Kotlin Coroutines, Repository |
-| Dữ liệu | Room, SQLite, Kotlin Serialization |
-| Điều hướng và phụ thuộc | Navigation Compose, Hilt |
-| Kết nối | Supabase Auth qua HTTP khi có cấu hình |
-| Công cụ xây dựng | Gradle Wrapper 9.3.0, Android SDK 34 |
+| Kiến trúc | Clean Architecture, MVVM (`ViewModel`, `StateFlow`, `Kotlin Coroutines`, `Repository`) |
+| Dữ liệu cục bộ | Room (SQLite, Migration v1 → v3), Kotlinx Serialization |
+| Điều hướng & DI | Navigation Compose, Dagger Hilt |
+| Kết nối Cloud | Supabase (Auth / PostgREST / Storage / Realtime) & Retrofit/OkHttp |
+| Công cụ xây dựng | Gradle Wrapper 9.3.0, Android SDK 34 (minSdk 26), R8/ProGuard |
 
-Bản demo dùng dữ liệu Room trên cùng một thiết bị. Phân hệ quản lý nằm trong ứng dụng Android. Supabase Auth có thể xác thực tài khoản khi được cấu hình, còn dữ liệu nghiệp vụ hiện lưu cục bộ.
+Bản demo dùng dữ liệu Room trên cùng một thiết bị (tự động seed dữ liệu mẫu khi mở lần đầu). Phân hệ quản lý nằm tích hợp trong cùng ứng dụng Android. Supabase Auth có thể xác thực tài khoản khi được cấu hình, còn dữ liệu nghiệp vụ hiện lưu cục bộ.
 
-## **3. Cấu trúc dự án**
+## **3. Cấu trúc dự án & Sơ đồ kiến trúc luồng**
+
+### Sơ đồ kiến trúc & luồng hoạt động tổng thể `(1) → (8)`
+
+~~~mermaid
+flowchart TB
+    subgraph ENTRY["1. Khởi tạo & Điểm vào App"]
+        APP["(1) DatMocApplication\n(@HiltAndroidApp)"]
+        DI["(1) AppModule (Hilt DI)\nCung cấp DB, DAO, Repository"]
+        ACT["(3) MainActivity\nNhận Deep Link datmoc://table/Txx\nDựng DatMocCoffeeTheme"]
+        APP --> DI
+        APP --> ACT
+    end
+
+    subgraph NAV_AUTH["2. Điều hướng & Xác thực"]
+        NAV["(4) DatMocNavGraph\nKiểm tra accountId & UserRole"]
+        LOGIN["(4) SplashAndLoginScreen\n+ AuthViewModel"]
+        ACT --> NAV
+        NAV --> LOGIN
+    end
+
+    subgraph FEATURE["3. Tầng Giao diện & ViewModel (MVVM)"]
+        CUS["(5a) CustomerMainScreen\n+ CustomerViewModel"]
+        STF["(5b) StaffMainScreen\n+ StaffViewModel"]
+        ADM["(5c) AdminMainScreen\n+ AdminViewModel"]
+        DLG["BookingDialog / PaymentDialogs\n(Hộp thoại dùng chung)"]
+
+        LOGIN -- "(5a) UserRole.CUSTOMER" --> CUS
+        LOGIN -- "(5b) UserRole.STAFF" --> STF
+        LOGIN -- "(5c) UserRole.ADMIN" --> ADM
+        CUS -.-> DLG
+        STF -.-> DLG
+    end
+
+    subgraph DOMAIN["4. Tầng Nghiệp vụ (Domain)"]
+        UC["(6) CalculateCartSummaryUseCase\nTính tổng giỏ hàng & Voucher"]
+        REPO_IF["(6) DatMocRepository\n(Interface)"]
+        CUS -- "(6) Tính tiền / Gửi yêu cầu" --> UC
+        CUS & STF & ADM -- "(6) Gọi hàm nghiệp vụ" --> REPO_IF
+    end
+
+    subgraph DATA["5. Tầng Dữ liệu (Data)"]
+        REPO_IMPL["(2)(7) DatMocRepositoryImpl\ninit(): Seed dữ liệu mẫu\nĐiều phối Local & Remote"]
+        DAO["(7) DatMocDao + DatMocDatabase\n(Room SQLite Local)"]
+        SUPA["(7) SupabaseRemoteDataSource\n(REST Auth / Cloud)"]
+
+        DI -. "(2) Khởi tạo & Seed DB" .-> REPO_IMPL
+        REPO_IF --> REPO_IMPL
+        REPO_IMPL -- "(7) Đọc / Ghi SQLite" --> DAO
+        REPO_IMPL -- "(7) Gọi API Cloud" --> SUPA
+    end
+
+    DAO -. "(8) Phát Flow tự động khi DB đổi" .-> REPO_IMPL
+    REPO_IMPL -. "(8) Cập nhật StateFlow về UI" .-> CUS & STF & ADM
+    CUS & STF & ADM -- "(8b) logout() -> popBackStack" --> LOGIN
+~~~
+
+**Ghi chú luồng hoạt động theo số thứ tự:**
+1. **(1) Khởi tạo DI:** `DatMocApplication` kích hoạt Hilt; `AppModule` cung cấp `DatMocDatabase` (kèm Migration 1→2→3), `DatMocDao` và `DatMocRepository`.
+2. **(2) Seed dữ liệu mẫu:** `DatMocRepositoryImpl.init` tự động nạp thực đơn, bàn và nguyên liệu mẫu vào Room nếu cơ sở dữ liệu trống.
+3. **(3) Deep Link & Theme:** `MainActivity` bắt URI QR dạng `datmoc://table/T01` (nếu có) và dựng `DatMocCoffeeTheme` (Light/Dark mode).
+4. **(4) Điều hướng & Đăng nhập:** `DatMocNavGraph` mở `SplashAndLoginScreen` và bảo vệ từng route bằng kiểm tra `accountId` + `UserRole`.
+5. **(5) Phân luồng 3 vai trò:** Chuyển tới `CustomerMainScreen` (**5a**), `StaffMainScreen` (**5b**) hoặc `AdminMainScreen` (**5c**).
+6. **(6) Nghiệp vụ (Domain):** `ViewModel` gọi `CalculateCartSummaryUseCase` và interface `DatMocRepository`.
+7. **(7) Lưu trữ (Data):** `DatMocRepositoryImpl` đọc/ghi SQLite qua `DatMocDao` và gọi `SupabaseRemoteDataSource` trên `Dispatchers.IO`.
+8. **(8) Reactive UI & Đăng xuất:** Mọi thay đổi ở Room tự động phát ngược qua `Flow` → `StateFlow` để Compose vẽ lại UI; khi đăng xuất (**8b**), `logout()` xóa phiên và quay về màn hình đăng nhập.
 
 ### Cấu trúc repository
 
@@ -46,10 +118,11 @@ Mỗi dòng chú thích ghi ngay bên cạnh tệp hoặc thư mục mà dòng �
 
 ~~~text
 DAT-MOC-CAFE/
-├── .gitignore                                        # Loại cấu hình riêng của máy, thư mục build, khóa ký và ảnh QR cá nhân khỏi Git.
-├── README.md                                         # Giới thiệu sản phẩm, mô tả chức năng và hướng dẫn chạy.
-├── app/                                              # Module Android chứa ứng dụng đa vai trò
-│   ├── build.gradle.kts                              # Cấu hình SDK, phiên bản app, thư viện và thông số build của module Android.
+├── .gitignore                                        # Loại bỏ thư mục build, cache IDE, local.properties và file keystore khỏi Git.
+├── README.md                                         # Giới thiệu sản phẩm, sơ đồ kiến trúc, cấu trúc mã nguồn và hướng dẫn cài đặt.
+├── app/                                              # Module Android chứa ứng dụng đa vai trò (Customer, Staff, Admin)
+│   ├── build.gradle.kts                              # Cấu hình SDK, phiên bản app, thư viện, R8 và ký release tùy chọn.
+│   ├── proguard-rules.pro                            # Quy tắc R8/ProGuard giữ an toàn cho Room, Hilt, Serialization và Supabase/Ktor.
 │   └── src/
 │       └── main/                                     # Mã nguồn và tài nguyên của ứng dụng
 │           ├── AndroidManifest.xml                   # Khai báo ứng dụng, Activity khởi chạy, quyền mạng và đường dẫn QR gọi món tại bàn.
@@ -57,9 +130,10 @@ DAT-MOC-CAFE/
 │           │   └── com/
 │           │       └── example/
 │           │           └── datmoccoffee/             # Package Kotlin chính, được mở rộng ở sơ đồ bên dưới
-│           └── res/                                  # Tài nguyên đóng gói trong APK
+│           └── res/                                  # Tài nguyên đóng gói trong APK/AAB
 │               ├── drawable-nodpi/
-│               │   └── menu_photos.png               # Ảnh minh họa các món trong thực đơn.
+│               │   ├── menu_photos.png               # Ảnh minh họa các món trong thực đơn.
+│               │   └── payment_vietqr.png            # Ảnh mã VietQR hiển thị trong hộp thoại thanh toán.
 │               ├── font/
 │               │   ├── inter.ttf                     # Phông chữ chính cho nội dung giao diện.
 │               │   └── playfairdisplay.ttf           # Phông chữ dùng cho các tiêu đề nổi bật.
@@ -84,7 +158,7 @@ DAT-MOC-CAFE/
 ├── gradlew.bat                                       # Chạy Gradle Wrapper trên Windows.
 ├── settings.gradle.kts                               # Đặt tên dự án, khai báo module app và các kho lấy thư viện.
 └── supabase/                                         # Tài liệu SQL và lược đồ SQLite
-    ├── dat_moc_supabase_schema_and_rls.sql           # Ghi chú phác thảo các bảng và quyền Supabase dự kiến, chưa chứa lệnh tạo dữ liệu.
+    ├── dat_moc_supabase_schema_and_rls.sql           # Ghi chú phác thảo các bảng và quyền Supabase dự kiến.
     └── room-schema-v3.sql                            # Lược đồ SQLite tham khảo trích từ cơ sở dữ liệu Room phiên bản 3.
 ~~~
 
@@ -205,9 +279,9 @@ Bảng dưới đây đối chiếu kiến thức môn học với các tệp tr
    cd DAT-MOC-CAFE
    ~~~
 
-2. Đồng bộ Gradle. Android Studio sẽ tạo tệp cục bộ chứa đường dẫn Android SDK.
+2. Đồng bộ Gradle. Android Studio sẽ tạo tệp `local.properties` chứa đường dẫn Android SDK.
 3. Chọn build variant **debug**, chọn thiết bị hoặc máy ảo rồi bấm **Run**.
-4. Để chạy với dữ liệu mẫu, giữ trống hai thuộc tính Supabase và đăng nhập bằng tài khoản bên dưới.
+4. Để chạy với dữ liệu mẫu, giữ nguyên hai thuộc tính Supabase mặc định và đăng nhập bằng tài khoản bên dưới.
 
 | Vai trò | Tài khoản | Mật khẩu |
 | --- | --- | --- |
@@ -218,10 +292,9 @@ Bảng dưới đây đối chiếu kiến thức môn học với các tệp tr
 **Build bằng dòng lệnh trên Windows**
 
 ~~~powershell
-.gradlew.bat :app:assembleDebug
-.gradlew.bat :app:bundleDebug
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:bundleDebug
+.\gradlew.bat :app:bundleRelease
 ~~~
 
-APK nằm trong `app/build/outputs/apk/debug/`. AAB cơ sở nằm trong `app/build/outputs/bundle/debug/`.
-
-**VietQR trên bản demo.** Bản tải từ GitHub mô phỏng khâu báo và xác nhận chuyển khoản. Khi chạy nội bộ với tài khoản nhận tiền của quán, có thể đặt ảnh `payment_vietqr.png` vào `app/src/main/res/drawable-nodpi/`. Ảnh cục bộ được loại khỏi Git.
+APK nằm trong `app/build/outputs/apk/debug/`. File AAB nằm trong `app/build/outputs/bundle/debug/` hoặc `app/build/outputs/bundle/release/`. Để ký bản release AAB, truyền thêm 4 thuộc tính `-PRELEASE_STORE_FILE`, `-PRELEASE_STORE_PASSWORD`, `-PRELEASE_KEY_ALIAS`, `-PRELEASE_KEY_PASSWORD` khi chạy lệnh `bundleRelease`.
