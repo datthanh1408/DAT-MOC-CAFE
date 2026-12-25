@@ -1,3 +1,4 @@
+-- Thành viên 2 (Phạm Quốc Đạt): Lược đồ SQLite tham khảo tương ứng Room Database phiên bản 3.
 -- Lược đồ SQLite v3 để tham khảo. Room tạo và nâng cấp cơ sở dữ liệu khi chạy app.
 
 CREATE TABLE bookings (id TEXT NOT NULL PRIMARY KEY, tableId TEXT NOT NULL, owner TEXT NOT NULL, name TEXT NOT NULL, start INTEGER NOT NULL, guests INTEGER NOT NULL, state TEXT NOT NULL);

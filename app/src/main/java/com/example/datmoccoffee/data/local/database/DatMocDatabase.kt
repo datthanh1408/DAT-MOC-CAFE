@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Khai báo Room Database phiên bản 3 với 6 bảng thực thể của Đạt Mộc Coffee. */
 package com.example.datmoccoffee.data.local.database
 
 import androidx.room.Database

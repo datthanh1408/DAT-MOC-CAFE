@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Thực thể Room bảng orders lưu đơn hàng, phương thức nhận món và trạng thái thanh toán. */
 package com.example.datmoccoffee.data.local.entity
 
 import androidx.room.Entity

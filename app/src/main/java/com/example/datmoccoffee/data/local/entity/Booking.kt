@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Thực thể Room bảng bookings và shop_rules lưu lịch đặt bàn và cấu hình quy tắc quán. */
 package com.example.datmoccoffee.data.local.entity
 
 import androidx.room.Entity

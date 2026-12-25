@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Thực thể Room bảng ingredients lưu nguyên liệu, tồn kho và ngưỡng cảnh báo sắp hết. */
 package com.example.datmoccoffee.data.local.entity
 
 import androidx.room.Entity

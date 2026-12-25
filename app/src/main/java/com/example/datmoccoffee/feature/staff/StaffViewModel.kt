@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): ViewModel phân hệ Nhân viên dùng StateFlow (WhileSubscribed) xử lý POS, bàn và đơn hàng. */
 package com.example.datmoccoffee.feature.staff
 
 import androidx.lifecycle.ViewModel

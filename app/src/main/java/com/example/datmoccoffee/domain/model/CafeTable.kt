@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Domain model CafeTable biểu diễn thông tin bàn cho khách hàng và nhân viên. */
 package com.example.datmoccoffee.domain.model
 
 data class CafeTable(

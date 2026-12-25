@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Cấu hình Hilt DI, khởi tạo Room Database (dat_moc_coffee.db) và Migration v1 -> v2 -> v3. */
 package com.example.datmoccoffee.core.di
 
 import android.content.Context

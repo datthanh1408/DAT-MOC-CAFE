@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Giao diện phân hệ Nhân viên gồm bán hàng POS, sơ đồ bàn, pha chế, đơn online và hóa đơn. */
 package com.example.datmoccoffee.feature.staff
 
 

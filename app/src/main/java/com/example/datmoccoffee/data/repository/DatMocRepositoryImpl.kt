@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Triển khai DatMocRepositoryImpl xử lý Room, seedInitialDatMocData(), chuyển/gộp bàn, kho và thanh toán. */
 package com.example.datmoccoffee.data.repository
 
 import com.example.datmoccoffee.data.local.dao.DatMocDao
