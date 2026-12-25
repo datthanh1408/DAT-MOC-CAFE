@@ -1,3 +1,4 @@
+/* Thành viên 2 (Phạm Quốc Đạt): Domain model EmployeeProfile lưu thông tin nhân viên và ca làm việc. */
 package com.example.datmoccoffee.domain.model
 
 data class EmployeeProfile(
