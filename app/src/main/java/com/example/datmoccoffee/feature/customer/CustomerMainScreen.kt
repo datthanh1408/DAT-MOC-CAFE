@@ -68,23 +68,23 @@ fun CustomerMainScreen(
     val compact = LocalConfiguration.current.screenWidthDp < 380
     var currentTab by rememberSaveable { mutableIntStateOf(0) }
     var customizingProduct by remember { mutableStateOf<Product?>(null) }
+    var pendingQrOrder by remember { mutableStateOf<OrderRecord?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     var snackbarMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(authViewModel.requestedTable, tables) {
-        val id = authViewModel.requestedTable ?: return@LaunchedEffect
-        if (tables.isEmpty()) return@LaunchedEffect
-        val t = tables.find { it.id == id }
-        if (t == null || t.status == TableStatus.CLEANING || t.status == TableStatus.RESERVED) {
-            snackbarMessage = "Bàn chưa sẵn sàng"
-        } else {
-            viewModel.mode.value = "Tại bàn"
-            viewModel.tableId.value = id
-            currentTab = 1
-            snackbarMessage = "Gọi món tại ${t.name}"
-        }
-        authViewModel.requestedTable = null
+    pendingQrOrder?.let { order ->
+        com.example.datmoccoffee.feature.TransferDialog(
+            amount = order.totalAmount,
+            reference = order.displayId,
+            onReport = {
+                viewModel.reportTransfer(order)
+                pendingQrOrder = null
+                snackbarMessage = "Đã báo chuyển khoản! Thu ngân sẽ xác nhận."
+            },
+            onClose = { pendingQrOrder = null }
+        )
     }
+
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -191,6 +191,7 @@ fun CustomerMainScreen(
                             onFailure = { snackbarMessage = "Kiểm tra lại bàn, mã giảm giá và món trong giỏ." }) { created ->
                             snackbarMessage = "Đặt đơn thành công (#${created.displayId})!"
                             currentTab = 3
+                            if (paymentMethod == "VietQR") pendingQrOrder = created
                         }
                     }
                 )
@@ -654,6 +655,13 @@ private fun CustomerCartCheckoutTab(
                             FilterChip(paymentMethod == method, { paymentMethod = method }, { Text(method) })
                         }
                     }
+                    if (paymentMethod == "VietQR") {
+                        Text(
+                            "Mã VietQR sẽ tự động hiển thị ngay sau khi bấm Đặt hàng.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    }
                     Text("Tổng kết thanh toán", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -751,7 +759,7 @@ private fun CustomerOrdersTab(
                     order.tableName?.let { Text(it) }
                     if (order.paymentMethod.startsWith("VietQR") && order.paidMillis == null && order.status != OrderStatus.CANCELLED) {
                         if (order.paymentMethod.endsWith("Chờ xác nhận")) Text("Chờ xác nhận chuyển khoản")
-                        TextButton(onClick = { qrOrder = order }) { Text("Xem VietQR") }
+                        FilledTonalButton(onClick = { qrOrder = order }) { Text("Mở mã VietQR") }
                     }
                     if (order.tableId != null && !order.paymentMethod.startsWith("VietQR") && order.paidMillis == null && order.status in setOf(OrderStatus.NEW, OrderStatus.PREPARING, OrderStatus.READY)) {
                         if (order.paymentMethod == "Yêu cầu thanh toán") Text(order.paymentMethod)

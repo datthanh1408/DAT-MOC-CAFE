@@ -1,6 +1,8 @@
-# Keep domain models and Room entities for serialization and database reflection
+# Keep domain models, Room entities, and Retrofit/Gson DTOs for serialization and reflection
 -keep class com.example.datmoccoffee.domain.model.** { *; }
 -keep class com.example.datmoccoffee.data.local.entity.** { *; }
+-keep class com.example.datmoccoffee.data.remote.dto.** { *; }
+-keep interface com.example.datmoccoffee.data.remote.api.** { *; }
 
 # Kotlinx Serialization
 -keepattributes *Annotation*, InnerClasses
