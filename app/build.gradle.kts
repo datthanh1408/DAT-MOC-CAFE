@@ -127,4 +127,5 @@ dependencies {
     implementation("io.ktor:ktor-client-android:2.3.8")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

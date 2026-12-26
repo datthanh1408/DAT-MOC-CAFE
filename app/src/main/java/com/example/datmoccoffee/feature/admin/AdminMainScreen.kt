@@ -29,6 +29,7 @@ import com.example.datmoccoffee.core.designsystem.components.DatMocStatusBadge
 import com.example.datmoccoffee.core.designsystem.theme.*
 import com.example.datmoccoffee.core.utils.CurrencyFormatter
 import com.example.datmoccoffee.domain.model.*
+import com.example.datmoccoffee.domain.usecase.ProductValidator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,6 +98,7 @@ fun AdminMainScreen(
                 0 -> AdminExecutiveDashboardTab(orders, products, ingredients)
                 1 -> AdminProductManagementTab(
                     products = products,
+                    onToggleAvailability = viewModel::toggleProductAvailability,
                     onDeleteProduct = viewModel::removeProduct
                 )
                 2 -> AdminInventoryManagementTab(
@@ -113,8 +115,9 @@ fun AdminMainScreen(
         AddProductDialog(
             onDismiss = { showAddProductDialog = false },
             onSave = { name, cat, price, desc ->
-                viewModel.addNewProduct(name, cat, price, desc)
-                showAddProductDialog = false
+                if (viewModel.addNewProduct(name, cat, price, desc).isValid) {
+                    showAddProductDialog = false
+                }
             }
         )
     }
@@ -234,6 +237,7 @@ private fun AdminKpiCard(
 @Composable
 private fun AdminProductManagementTab(
     products: List<Product>,
+    onToggleAvailability: (Product) -> Unit,
     onDeleteProduct: (String) -> Unit
 ) {
     var search by rememberSaveable { mutableStateOf("") }
@@ -271,14 +275,26 @@ private fun AdminProductManagementTab(
             var open by remember { mutableStateOf(false) }
             Card(shape = RoundedCornerShape(16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(product.name, style = MaterialTheme.typography.titleMedium)
                         Text("${product.categoryName} · ${CurrencyFormatter.formatVnd(product.basePrice)}",
                             style = MaterialTheme.typography.bodyMedium)
+                        DatMocStatusBadge(
+                            text = if (product.isAvailable) "Đang bán" else "Ngừng bán",
+                            color = if (product.isAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
                     }
+                    Switch(
+                        checked = product.isAvailable,
+                        onCheckedChange = { onToggleAvailability(product) }
+                    )
                     Box {
                         IconButton(onClick = { open = true }) { Icon(Icons.Default.MoreVert, "Tùy chọn ${product.name}") }
                         DropdownMenu(open, { open = false }) {
+                            DropdownMenuItem(
+                                text = { Text(if (product.isAvailable) "Đánh dấu ngừng bán" else "Mở bán lại") },
+                                onClick = { open = false; onToggleAvailability(product) }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Xóa món", color = MaterialTheme.colorScheme.error) },
                                 onClick = { open = false; pending = product }
@@ -352,29 +368,61 @@ private fun AddProductDialog(
     var category by remember { mutableStateOf("Cà Phê Mộc") }
     var priceText by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
+    var attemptedSubmit by remember { mutableStateOf(false) }
 
-    val price = priceText.toLongOrNull()?.takeIf { it > 0 }
-    val invalid = priceText.isNotEmpty() && price == null
+    val validation = ProductValidator.validateInput(name, priceText, category)
+    val showNameError = (attemptedSubmit || name.isNotEmpty()) && validation.nameError != null
+    val showCategoryError = (attemptedSubmit || category.isNotEmpty()) && validation.categoryError != null
+    val showPriceError = (attemptedSubmit || priceText.isNotEmpty()) && validation.priceError != null
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Thêm món") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Tên đồ uống / bánh") })
-                OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Danh mục") })
                 OutlinedTextField(
-                    value = priceText, onValueChange = { priceText = it }, label = { Text("Giá bán (đ)") },
-                    singleLine = true, isError = invalid,
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Tên đồ uống / bánh") },
+                    isError = showNameError,
+                    singleLine = true
+                )
+                if (showNameError) {
+                    Text(validation.nameError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                OutlinedTextField(
+                    value = category,
+                    onValueChange = { category = it },
+                    label = { Text("Danh mục") },
+                    isError = showCategoryError,
+                    singleLine = true
+                )
+                if (showCategoryError) {
+                    Text(validation.categoryError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+                OutlinedTextField(
+                    value = priceText,
+                    onValueChange = { priceText = it },
+                    label = { Text("Giá bán (đ)") },
+                    singleLine = true,
+                    isError = showPriceError,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
-                if (invalid) Text("Nhập giá nguyên lớn hơn 0.", color = MaterialTheme.colorScheme.error)
+                if (showPriceError) {
+                    Text(validation.priceError.orEmpty(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("Mô tả hương vị") })
             }
         },
         confirmButton = {
             Button(
-                enabled = name.isNotBlank() && category.isNotBlank() && price != null,
-                onClick = { price?.let { onSave(name.trim(), category.trim(), it.toDouble(), desc.trim()) } }
+                onClick = {
+                    attemptedSubmit = true
+                    if (validation.isValid) {
+                        val validPrice = priceText.trim().toDoubleOrNull() ?: return@Button
+                        onSave(name.trim(), category.trim(), validPrice, desc.trim())
+                    }
+                }
             ) {
                 Text("Lưu món")
             }

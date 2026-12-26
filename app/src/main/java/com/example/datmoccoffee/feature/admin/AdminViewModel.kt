@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.datmoccoffee.domain.model.*
 import com.example.datmoccoffee.domain.repository.DatMocRepository
+import com.example.datmoccoffee.domain.usecase.ProductValidationResult
+import com.example.datmoccoffee.domain.usecase.ProductValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -29,21 +31,36 @@ class AdminViewModel @Inject constructor(
     val employees: StateFlow<List<EmployeeProfile>> = repository.observeEmployees()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun addNewProduct(name: String, categoryName: String, price: Double, desc: String) {
+    fun addNewProduct(
+        name: String,
+        categoryName: String,
+        price: Double,
+        desc: String
+    ): ProductValidationResult {
+        val validation = ProductValidator.validateValues(name, price, categoryName)
+        if (!validation.isValid) return validation
+
         viewModelScope.launch {
             repository.upsertProduct(
                 Product(
                     id = "P-${UUID.randomUUID().toString().take(4).uppercase()}",
                     categoryId = "CAT_CUSTOM",
-                    categoryName = categoryName,
-                    name = name,
-                    description = desc,
+                    categoryName = categoryName.trim(),
+                    name = name.trim(),
+                    description = desc.trim(),
                     basePrice = price,
                     imageUrl = "",
                     isBestSeller = false,
                     isRecommended = true
                 )
             )
+        }
+        return validation
+    }
+
+    fun toggleProductAvailability(product: Product) {
+        viewModelScope.launch {
+            repository.upsertProduct(product.copy(isAvailable = !product.isAvailable))
         }
     }
 
