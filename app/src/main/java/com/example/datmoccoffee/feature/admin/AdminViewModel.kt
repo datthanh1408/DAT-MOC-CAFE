@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.datmoccoffee.domain.model.*
 import com.example.datmoccoffee.domain.repository.DatMocRepository
+import com.example.datmoccoffee.domain.usecase.SearchProductsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -14,11 +15,38 @@ import javax.inject.Inject
 @HiltViewModel
 class AdminViewModel @Inject constructor(
     val db: com.example.datmoccoffee.data.local.database.DatMocDatabase,
-    private val repository: DatMocRepository
+    private val repository: DatMocRepository,
+    private val searchProductsUseCase: SearchProductsUseCase
 ) : ViewModel() {
 
     val products: StateFlow<List<Product>> = repository.observeProducts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _selectedCategory = MutableStateFlow(SearchProductsUseCase.ALL_CATEGORY)
+    val selectedCategory: StateFlow<String> = _selectedCategory.asStateFlow()
+
+    val categories: StateFlow<List<String>> = products
+        .map { searchProductsUseCase.extractCategories(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf(SearchProductsUseCase.ALL_CATEGORY))
+
+    val filteredProducts: StateFlow<List<Product>> = combine(
+        products,
+        _searchQuery,
+        _selectedCategory
+    ) { allProducts, query, category ->
+        searchProductsUseCase(allProducts, query, category)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun setCategory(category: String) {
+        _selectedCategory.value = category
+    }
 
     val orders: StateFlow<List<OrderRecord>> = repository.observeOrders()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
