@@ -47,6 +47,8 @@ fun CustomerMainScreen(
     viewModel: CustomerViewModel = hiltViewModel()
 ) {
     val products by viewModel.products.collectAsState()
+    val filteredProducts by viewModel.filteredProducts.collectAsState()
+    val categories by viewModel.categories.collectAsState()
     val userName by authViewModel.currentUserName.collectAsState()
     val customerId = authViewModel.accountId
     val orders by remember(customerId) { viewModel.orders(customerId) }.collectAsState(initial = emptyList())
@@ -168,7 +170,8 @@ fun CustomerMainScreen(
                     }
                 )
                 1 -> CustomerMenuTab(
-                    products = products,
+                    filteredProducts = filteredProducts,
+                    categories = categories,
                     selectedCategory = selectedCategory,
                     searchQuery = searchQuery,
                     onCategoryChange = viewModel::setCategory,
@@ -337,7 +340,8 @@ private fun CustomerHomeTab(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomerMenuTab(
-    products: List<Product>,
+    filteredProducts: List<Product>,
+    categories: List<String>,
     selectedCategory: String,
     searchQuery: String,
     onCategoryChange: (String) -> Unit,
@@ -349,12 +353,7 @@ private fun CustomerMenuTab(
     LaunchedEffect(searchQuery, selectedCategory) {
         gridState.scrollToItem(0)
     }
-    val categories = listOf("Tất cả") + products.map { it.categoryName }.distinct()
-    val filteredProducts = products.filter { prod ->
-        val matchCategory = selectedCategory == "Tất cả" || prod.categoryName == selectedCategory
-        val matchSearch = searchQuery.isBlank() || prod.name.contains(searchQuery.trim(), ignoreCase = true)
-        matchCategory && matchSearch
-    }
+    val isFiltering = searchQuery.isNotBlank() || selectedCategory != "Tất cả"
 
     Column(
         modifier = Modifier
@@ -364,7 +363,7 @@ private fun CustomerMenuTab(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = onSearchChange,
-            placeholder = { Text("Tìm món") },
+            placeholder = { Text("Tìm theo tên món hoặc danh mục") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
                 if (searchQuery.isNotBlank()) IconButton(onClick = { onSearchChange("") }) {
@@ -386,6 +385,15 @@ private fun CustomerMenuTab(
                     label = { Text(cat) }
                 )
             }
+        }
+
+        if (isFiltering) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Tìm thấy ${filteredProducts.size} món",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
