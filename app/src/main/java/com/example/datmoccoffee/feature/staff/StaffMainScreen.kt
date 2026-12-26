@@ -8,6 +8,7 @@ import com.example.datmoccoffee.core.designsystem.components.QuantityControl
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -33,7 +34,10 @@ fun StaffMainScreen(
     onSwitchRoleClick: () -> Unit,
     viewModel: StaffViewModel = hiltViewModel()
 ) {
-    val products by viewModel.products.collectAsState()
+    val filteredProducts by viewModel.filteredProducts.collectAsState()
+    val categories by viewModel.categories.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val selectedCategory by viewModel.selectedCategory.collectAsState()
     val tables by viewModel.tables.collectAsState()
     val orders by viewModel.orders.collectAsState()
     val submitting by viewModel.submitting.collectAsState()
@@ -136,7 +140,12 @@ fun StaffMainScreen(
         ) {
             when (currentTab) {
                 0 -> StaffPosResponsiveView(
-                    products = products,
+                    products = filteredProducts,
+                    categories = categories,
+                    searchQuery = searchQuery,
+                    selectedCategory = selectedCategory,
+                    onSearchChange = viewModel::setSearchQuery,
+                    onCategoryChange = viewModel::setCategory,
                     tables = tables,
                     selectedTableId = selectedTableId,
                     posCart = posCart,
@@ -229,6 +238,11 @@ fun StaffMainScreen(
 @Composable
 private fun StaffPosResponsiveView(
     products: List<Product>,
+    categories: List<String>,
+    searchQuery: String,
+    selectedCategory: String,
+    onSearchChange: (String) -> Unit,
+    onCategoryChange: (String) -> Unit,
     tables: List<CafeTable>,
     selectedTableId: String?,
     posCart: List<CartItem>,
@@ -242,26 +256,87 @@ private fun StaffPosResponsiveView(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val split = maxWidth >= 600.dp
         val short = maxHeight < 340.dp
+        val isFiltering = searchQuery.isNotBlank() || selectedCategory != "Tất cả"
         val menu: @Composable (Modifier) -> Unit = { modifier ->
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(134.dp),
-                modifier = modifier,
-                contentPadding = PaddingValues(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(products, key = { it.id }) { product ->
-                    Card(
-                        onClick = { onAddProduct(product) },
-                        enabled = !submitting && product.isAvailable,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(14.dp)
+            Column(modifier = modifier) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchChange,
+                    placeholder = { Text("Tìm theo tên món hoặc danh mục") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotBlank()) {
+                            IconButton(onClick = { onSearchChange("") }) {
+                                Icon(Icons.Default.Close, contentDescription = "Xóa tìm kiếm")
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, top = 12.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    singleLine = true
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(categories) { cat ->
+                        FilterChip(
+                            selected = selectedCategory == cat,
+                            onClick = { onCategoryChange(cat) },
+                            label = { Text(cat) }
+                        )
+                    }
+                }
+                if (isFiltering) {
+                    Text(
+                        text = "Tìm thấy ${products.size} món",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    )
+                }
+                if (products.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Column(Modifier.padding(12.dp)) {
-                            Text(product.name, style = MaterialTheme.typography.titleSmall, minLines = 2)
-                            Spacer(Modifier.height(8.dp))
-                            Text(CurrencyFormatter.formatVnd(product.basePrice),
-                                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+                        Text("Không tìm thấy món phù hợp.")
+                        TextButton(onClick = {
+                            onCategoryChange("Tất cả")
+                            onSearchChange("")
+                        }) {
+                            Text("Xóa bộ lọc")
+                        }
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(134.dp),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(products, key = { it.id }) { product ->
+                            Card(
+                                onClick = { onAddProduct(product) },
+                                enabled = !submitting && product.isAvailable,
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(product.name, style = MaterialTheme.typography.titleSmall, minLines = 2)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(CurrencyFormatter.formatVnd(product.basePrice),
+                                        style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+                                }
+                            }
                         }
                     }
                 }
