@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +39,10 @@ fun AdminMainScreen(
     viewModel: AdminViewModel = hiltViewModel()
 ) {
     val products by viewModel.products.collectAsState()
+    val filteredProducts by viewModel.filteredProducts.collectAsState()
+    val categories by viewModel.categories.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val selectedCategory by viewModel.selectedCategory.collectAsState()
     val orders by viewModel.orders.collectAsState()
     val ingredients by viewModel.ingredients.collectAsState()
     val employees by viewModel.employees.collectAsState()
@@ -97,7 +102,12 @@ fun AdminMainScreen(
             when (currentTab) {
                 0 -> AdminExecutiveDashboardTab(orders, products, ingredients)
                 1 -> AdminProductManagementTab(
-                    products = products,
+                    products = filteredProducts,
+                    categories = categories,
+                    searchQuery = searchQuery,
+                    selectedCategory = selectedCategory,
+                    onSearchChange = viewModel::setSearchQuery,
+                    onCategoryChange = viewModel::setCategory,
                     onToggleAvailability = viewModel::toggleProductAvailability,
                     onDeleteProduct = viewModel::removeProduct
                 )
@@ -234,17 +244,20 @@ private fun AdminKpiCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdminProductManagementTab(
     products: List<Product>,
+    categories: List<String>,
+    searchQuery: String,
+    selectedCategory: String,
+    onSearchChange: (String) -> Unit,
+    onCategoryChange: (String) -> Unit,
     onToggleAvailability: (Product) -> Unit,
     onDeleteProduct: (String) -> Unit
 ) {
-    var search by rememberSaveable { mutableStateOf("") }
     var pending by remember { mutableStateOf<Product?>(null) }
-    val filtered = products.filter {
-        it.name.contains(search.trim(), ignoreCase = true) || it.categoryName.contains(search.trim(), ignoreCase = true)
-    }
+    val isFiltering = searchQuery.isNotBlank() || selectedCategory != "Tất cả"
     pending?.let { product ->
         AlertDialog(
             onDismissRequest = { pending = null },
@@ -261,17 +274,49 @@ private fun AdminProductManagementTab(
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             OutlinedTextField(
-                search, { search = it }, Modifier.fillMaxWidth(), singleLine = true,
-                placeholder = { Text(if (LocalConfiguration.current.screenWidthDp < 380) "Tìm món" else "Tìm món hoặc danh mục") },
+                searchQuery, onSearchChange, Modifier.fillMaxWidth(), singleLine = true,
+                placeholder = { Text(if (LocalConfiguration.current.screenWidthDp < 380) "Tìm món" else "Tìm theo tên món hoặc danh mục") },
                 shape = RoundedCornerShape(14.dp),
                 leadingIcon = { Icon(Icons.Default.Search, null) },
                 trailingIcon = {
-                    if (search.isNotEmpty()) IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, "Xóa tìm kiếm") }
+                    if (searchQuery.isNotEmpty()) IconButton(onClick = { onSearchChange("") }) { Icon(Icons.Default.Close, "Xóa tìm kiếm") }
                 }
             )
         }
-        if (filtered.isEmpty()) item { Text("Không có món phù hợp.") }
-        items(filtered, key = { it.id }) { product ->
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(categories) { cat ->
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { onCategoryChange(cat) },
+                        label = { Text(cat) }
+                    )
+                }
+            }
+        }
+        if (isFiltering) {
+            item {
+                Text(
+                    text = "Tìm thấy ${products.size} món",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (products.isEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Không có món phù hợp.")
+                    TextButton(onClick = {
+                        onCategoryChange("Tất cả")
+                        onSearchChange("")
+                    }) {
+                        Text("Xóa bộ lọc")
+                    }
+                }
+            }
+        }
+        items(products, key = { it.id }) { product ->
             var open by remember { mutableStateOf(false) }
             Card(shape = RoundedCornerShape(16.dp)) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {

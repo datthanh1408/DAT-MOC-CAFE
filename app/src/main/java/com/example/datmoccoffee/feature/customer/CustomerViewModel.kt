@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.datmoccoffee.domain.model.*
 import com.example.datmoccoffee.domain.repository.DatMocRepository
 import com.example.datmoccoffee.domain.usecase.CalculateCartSummaryUseCase
+import com.example.datmoccoffee.domain.usecase.SearchProductsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -15,7 +16,8 @@ import javax.inject.Inject
 class CustomerViewModel @Inject constructor(
     private val repository: DatMocRepository,
     val db: com.example.datmoccoffee.data.local.database.DatMocDatabase,
-    val calculateCartSummaryUseCase: CalculateCartSummaryUseCase
+    val calculateCartSummaryUseCase: CalculateCartSummaryUseCase,
+    private val searchProductsUseCase: SearchProductsUseCase
 ) : ViewModel() {
 
     val products: StateFlow<List<Product>> = repository.observeProducts()
@@ -59,11 +61,23 @@ class CustomerViewModel @Inject constructor(
         } }
     }
 
-    private val _selectedCategory = MutableStateFlow("Tất cả")
+    private val _selectedCategory = MutableStateFlow(SearchProductsUseCase.ALL_CATEGORY)
     val selectedCategory: StateFlow<String> = _selectedCategory.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    val categories: StateFlow<List<String>> = products
+        .map { searchProductsUseCase.extractCategories(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf(SearchProductsUseCase.ALL_CATEGORY))
+
+    val filteredProducts: StateFlow<List<Product>> = combine(
+        products,
+        _searchQuery,
+        _selectedCategory
+    ) { allProducts, query, category ->
+        searchProductsUseCase(allProducts, query, category)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _cartItems = MutableStateFlow<List<CartItem>>(emptyList())
     val cartItems: StateFlow<List<CartItem>> = _cartItems.asStateFlow()
